@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iメイト - Instagramの自動運用ツール</title>
+  <link rel="icon" href="favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink: #FF0099;
+      --purple: #9900FF;
+      --orange: #FF6600;
+      --dark: #080812;
+      --dark2: #110D20;
+      --bg: #F8F5FF;
+      --white: #ffffff;
+      --text: #1a1a1a;
+      --text-sub: #555;
+      --radius: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ===== SCROLL PROGRESS ===== */
+    #scroll-progress {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background: linear-gradient(90deg, var(--orange), var(--pink), var(--purple));
+      width: 0%; z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      position: fixed; top: 3px; left: 0; right: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 40px;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    nav.scrolled {
+      box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none;
+    }
+    .nav-logo img { width: 36px; height: 36px; border-radius: 8px; }
+    .nav-logo-text {
+      font-size: 18px; font-weight: 900;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-cta {
+      background: var(--pink);
+      color: white; font-weight: 700; font-size: 14px;
+      padding: 10px 24px; border-radius: 50px;
+      text-decoration: none;
+      box-shadow: 0 0 20px rgba(255,0,153,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 0 30px rgba(255,0,153,0.6); }
+
+    /* ===== HERO ===== */
+    #hero {
+      min-height: 100vh;
+      background: #fff;
+      position: relative; overflow: hidden;
+      display: flex; align-items: center;
+      padding: 120px 40px 80px;
+    }
+    /* Animated blobs */
+    .blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(80px); opacity: 0.12;
+      animation: blobMove 8s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 500px; height: 500px; background: var(--pink); top: -100px; right: -50px; animation-delay: 0s; }
+    .blob-2 { width: 400px; height: 400px; background: var(--purple); bottom: -80px; left: 10%; animation-delay: -3s; }
+    .blob-3 { width: 300px; height: 300px; background: var(--orange); top: 30%; left: 30%; animation-delay: -5s; opacity: 0.08; }
+    @keyframes blobMove {
+      0% { transform: translate(0,0) scale(1); }
+      100% { transform: translate(30px, 20px) scale(1.08); }
+    }
+
+    .hero-inner {
+      max-width: 1100px; margin: 0 auto; width: 100%;
+      display: flex; align-items: center; gap: 60px;
+      position: relative; z-index: 1;
+    }
+    .hero-left { flex: 1; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,0,153,0.08);
+      border: 1px solid rgba(255,0,153,0.25);
+      color: var(--pink); font-size: 13px; font-weight: 700;
+      padding: 6px 16px; border-radius: 50px;
+      margin-bottom: 24px;
+    }
+    .hero-badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+    .hero-title {
+      font-size: clamp(36px, 5vw, 58px);
+      font-weight: 900; line-height: 1.2;
+      color: var(--text); margin-bottom: 12px;
+    }
+    .hero-title-highlight {
+      background: linear-gradient(135deg, var(--orange) 0%, var(--pink) 50%, var(--purple) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      display: block;
+    }
+    .hero-typewriter {
+      font-size: clamp(20px, 3vw, 32px); font-weight: 700;
+      color: var(--text-sub); min-height: 40px;
+      margin-bottom: 20px;
+    }
+    .typewriter-cursor { display: inline-block; width: 2px; height: 1em; background: var(--pink); margin-left: 2px; vertical-align: middle; animation: blink 0.8s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .hero-desc {
+      font-size: 15px; color: var(--text-sub);
+      margin-bottom: 40px; max-width: 420px; line-height: 1.8;
+    }
+    .hero-buttons { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white; font-weight: 700; font-size: 16px;
+      padding: 16px 36px; border-radius: 50px;
+      text-decoration: none; border: none; cursor: pointer;
+      position: relative; overflow: hidden;
+      box-shadow: 0 8px 32px rgba(255,0,153,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,0,153,0.55); }
+    .btn-primary:hover::before { opacity: 1; }
+    /* Shimmer */
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 2.5s infinite;
+    }
+    @keyframes shimmer { 0%{left:-100%} 100%{left:200%} }
+
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--text-sub); font-weight: 700; font-size: 15px;
+      padding: 16px 28px; border-radius: 50px;
+      text-decoration: none;
+      border: 1px solid #ddd;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--pink); color: var(--pink); }
+
+    /* Device mockup */
+    .hero-right { flex: 0 0 auto; position: relative; }
+    .device-float {
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }
+    .mockup-phone {
+      width: 200px; height: 380px;
+      background: #1a1a1a;
+      border-radius: 36px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
+      overflow: hidden; position: relative;
+      margin: 0 auto;
+    }
+    .mockup-phone-notch {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      width: 60px; height: 20px; background: #111; border-radius: 12px; z-index: 2;
+    }
+    .mockup-phone-screen {
+      width: 100%; height: 100%;
+      border-radius: 36px; overflow: hidden;
+    }
+    .mockup-phone-screen img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* floating elements around phone */
+    .float-card {
+      position: absolute;
+      background: white;
+      border: 1px solid rgba(255,0,153,0.15);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      border-radius: 14px; padding: 12px 16px;
+      color: var(--text); font-size: 13px;
+      white-space: nowrap;
+      animation: floatCard 5s ease-in-out infinite;
+    }
+    .float-card-icon { font-size: 18px; margin-bottom: 2px; }
+    .float-card-num { font-size: 18px; font-weight: 900; color: var(--pink); }
+    .float-card-label { font-size: 11px; color: var(--text-sub); }
+    @keyframes floatCard { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    .fc-1 { top: 10%; left: -130px; animation-delay: -1s; }
+    .fc-2 { bottom: 20%; right: -120px; animation-delay: -2.5s; }
+    .fc-3 { top: 55%; left: -110px; animation-delay: -0.5s; }
+
+    /* ===== STATS ===== */
+    #stats {
+      background: white;
+      padding: 32px 40px;
+      border-bottom: 1px solid #eee;
+    }
+    .stats-inner {
+      max-width: 900px; margin: 0 auto;
+      display: flex; gap: 0; justify-content: space-between; align-items: center;
+    }
+    .stat-item { text-align: center; flex: 1; padding: 12px; position: relative; }
+    .stat-item + .stat-item::before {
+      content: ''; position: absolute; left: 0; top: 20%; bottom: 20%;
+      width: 1px; background: #eee;
+    }
+    .stat-num {
+      font-size: 36px; font-weight: 900;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+    .stat-label { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+
+    /* ===== SECTION COMMON ===== */
+    section { padding: 90px 40px; }
+    .section-inner { max-width: 920px; margin: 0 auto; }
+    .section-tag {
+      display: inline-block;
+      color: var(--pink); font-size: 13px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: clamp(24px, 3.5vw, 36px); font-weight: 900;
+      line-height: 1.3; margin-bottom: 16px;
+    }
+    .section-title .grad {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .section-desc { font-size: 15px; color: var(--text-sub); max-width: 540px; }
+    .section-header { margin-bottom: 56px; }
+    .section-header.center { text-align: center; }
+    .section-header.center .section-desc { margin: 0 auto; }
+
+    /* ===== REVEAL ANIMATION ===== */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-left { opacity: 0; transform: translateX(-40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal-left.visible { opacity: 1; transform: translateX(0); }
+    .reveal-right { opacity: 0; transform: translateX(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal-right.visible { opacity: 1; transform: translateX(0); }
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.2s; }
+    .delay-3 { transition-delay: 0.3s; }
+    .delay-4 { transition-delay: 0.4s; }
+    .delay-5 { transition-delay: 0.5s; }
+
+    /* ===== RECOMMEND ===== */
+    #recommend { background: white; }
+    .check-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .check-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 20px 24px;
+      background: var(--bg);
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 15px; font-weight: 500;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      cursor: default;
+    }
+    .check-item:hover {
+      border-color: rgba(255,0,153,0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255,0,153,0.08);
+    }
+    .check-icon {
+      width: 32px; height: 32px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .check-icon svg { width: 16px; height: 16px; }
+
+    /* ===== OVERVIEW / BENTO ===== */
+    #overview { background: var(--bg); }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 16px;
+    }
+    .bento-card {
+      background: white;
+      border: 1px solid #eee;
+      border-radius: 20px; overflow: hidden;
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+    .bento-card:hover { transform: translateY(-4px); border-color: rgba(255,0,153,0.3); box-shadow: 0 12px 40px rgba(255,0,153,0.08); }
+    .bento-card-inner { padding: 32px; }
+    .bento-label { font-size: 13px; color: var(--pink); font-weight: 700; margin-bottom: 10px; }
+    .bento-title { font-size: 28px; font-weight: 900; color: var(--text); line-height: 1.3; }
+    .bento-img {
+      height: 220px; overflow: hidden;
+      background: linear-gradient(135deg, #1a0533 0%, #6a1a6a 40%, #cc4400 80%, #ff9900 100%);
+    }
+    .bento-img2 { background: linear-gradient(160deg, #111 0%, #333 100%); }
+    .bento-desc-card { padding: 32px; }
+    .bento-desc-card p { color: var(--text-sub); font-size: 14px; margin-bottom: 16px; }
+    .bento-list { list-style: none; }
+    .bento-list li {
+      color: var(--text-sub); font-size: 14px;
+      padding: 6px 0; display: flex; align-items: center; gap: 10px;
+    }
+    .bento-list li::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--pink); flex-shrink: 0;
+    }
+
+    /* ===== FEATURES ===== */
+    #features { background: white; }
+    .feature-items { display: flex; flex-direction: column; gap: 80px; }
+    .feature-row {
+      display: flex; align-items: center; gap: 64px;
+    }
+    .feature-row.reverse { flex-direction: row-reverse; }
+    .feature-visual {
+      flex: 0 0 45%;
+      height: 300px; border-radius: 24px; overflow: hidden;
+      position: relative;
+    }
+    .fv-1 { background: linear-gradient(135deg, #0d0d2b, #3a1a5a, #8B008B); }
+    .fv-2 { background: linear-gradient(135deg, #1a2a1a, #2a5a2a, #1a3a5a); }
+    .fv-3 { background: linear-gradient(135deg, #2a1a0a, #6a3a1a, #cc8800); }
+    .fv-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fv-phone {
+      width: 90px; height: 170px; background: rgba(0,0,0,0.7);
+      border-radius: 18px; border: 2px solid rgba(255,255,255,0.2);
+      position: relative; overflow: hidden;
+    }
+    .fv-phone::after {
+      content: '10:14'; color: rgba(255,255,255,0.9);
+      font-size: 11px; font-weight: 700;
+      position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    }
+    .fv-screen {
+      position: absolute; bottom: 0; left: 0; right: 0; top: 40px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      opacity: 0.8;
+    }
+    .feature-content { flex: 1; }
+    .feature-num {
+      font-size: 56px; font-weight: 900; line-height: 1;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .feature-content h3 {
+      font-size: 22px; font-weight: 700;
+      color: var(--pink); line-height: 1.4; margin-bottom: 16px;
+    }
+    .feature-content p { font-size: 14px; color: var(--text-sub); line-height: 1.9; }
+
+    /* ===== FUNCTIONS ===== */
+    #functions { background: var(--bg); }
+    .functions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .func-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      display: flex; flex-direction: column; gap: 12px;
+      border: 1px solid transparent;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+    .func-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,0,153,0.25);
+      box-shadow: 0 12px 32px rgba(255,0,153,0.1);
+    }
+    .func-icon-wrap {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      transition: transform 0.25s;
+    }
+    .func-card:hover .func-icon-wrap { transform: scale(1.1) rotate(-5deg); }
+    .func-card-name { font-size: 15px; font-weight: 700; color: var(--pink); }
+    .func-card-desc { font-size: 13px; color: var(--text-sub); line-height: 1.7; }
+
+    /* ===== PRICING ===== */
+    #pricing { background: white; }
+    .pricing-wrapper {
+      position: relative; padding: 3px; border-radius: 24px;
+      background: linear-gradient(135deg, var(--orange), var(--pink), var(--purple));
+      background-size: 200% 200%;
+      animation: gradShift 3s ease infinite;
+    }
+    @keyframes gradShift {
+      0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%}
+    }
+    .pricing-inner {
+      background: white; border-radius: 22px;
+      display: flex; overflow: hidden;
+    }
+    .pricing-col {
+      flex: 1; text-align: center;
+    }
+    .pricing-header {
+      padding: 18px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white; font-weight: 700; font-size: 17px;
+    }
+    .pricing-body { padding: 40px 24px; }
+    .pricing-price {
+      font-size: 56px; font-weight: 900;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1; margin-bottom: 12px;
+    }
+    .pricing-desc { font-size: 13px; color: var(--text-sub); }
+    .pricing-divider {
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 4px;
+      background: white;
+    }
+    .pricing-plus-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white; font-size: 22px; font-weight: 700;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .pricing-campaign {
+      text-align: center; margin-top: 20px;
+      font-size: 14px; color: var(--text-sub);
+    }
+    .pricing-campaign span {
+      background: rgba(255,0,153,0.08);
+      color: var(--pink); font-weight: 700;
+      padding: 4px 14px; border-radius: 50px;
+    }
+
+    /* ===== TESTIMONIALS ===== */
+    #testimonials { background: var(--bg); }
+    .testi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .testi-card {
+      background: white; border-radius: 20px;
+      padding: 32px;
+      border: 1px solid #eee;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .testi-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.08); }
+    .testi-stars { color: #FFB800; font-size: 16px; margin-bottom: 16px; letter-spacing: 2px; }
+    .testi-text { font-size: 14px; color: var(--text-sub); line-height: 1.9; margin-bottom: 20px; }
+    .testi-author {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .testi-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 14px;
+      flex-shrink: 0;
+    }
+    .testi-name { font-size: 13px; font-weight: 700; }
+    .testi-meta { font-size: 12px; color: #aaa; }
+
+    /* ===== FLOW ===== */
+    #flow { background: white; }
+    .flow-steps {
+      display: flex; align-items: center;
+      gap: 0; position: relative;
+    }
+    .flow-steps::before {
+      content: '';
+      position: absolute; top: 40px; left: 40px; right: 40px; height: 2px;
+      background: linear-gradient(90deg, var(--pink), var(--purple));
+      z-index: 0;
+    }
+    .flow-step-wrap {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      text-align: center; position: relative; z-index: 1;
+    }
+    .flow-step-num {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 900; color: white;
+      margin-bottom: 16px;
+      box-shadow: 0 0 30px rgba(255,0,153,0.4);
+    }
+    .flow-step-label { font-size: 14px; font-weight: 700; color: var(--text); }
+    .flow-step-sub { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
+
+    /* ===== FAQ ===== */
+    #faq { background: white; }
+    .faq-list { display: flex; flex-direction: column; gap: 12px; }
+    .faq-item {
+      background: var(--bg); border-radius: var(--radius);
+      overflow: hidden; cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 0.2s;
+    }
+    .faq-item.open { border-color: rgba(255,0,153,0.2); }
+    .faq-q {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px;
+      font-size: 15px; font-weight: 600;
+    }
+    .faq-q-left { display: flex; align-items: center; gap: 12px; }
+    .faq-q-mark {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .faq-chevron { font-size: 18px; color: var(--pink); transition: transform 0.3s; }
+    .faq-item.open .faq-chevron { transform: rotate(180deg); }
+    .faq-a {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.4s ease, padding 0.3s;
+      font-size: 14px; color: var(--text-sub); line-height: 1.8;
+      padding: 0 24px 0 64px;
+    }
+    .faq-item.open .faq-a { max-height: 200px; padding: 0 24px 20px 64px; }
+
+    /* ===== CTA SECTION ===== */
+    #cta-section {
+      background: linear-gradient(135deg, #FFF0F8 0%, #F5EEFF 100%);
+      text-align: center; padding: 100px 40px;
+      position: relative; overflow: hidden;
+      border-top: 1px solid rgba(255,0,153,0.1);
+    }
+    .cta-blob-1 { position: absolute; width: 400px; height: 400px; border-radius: 50%; background: var(--pink); filter: blur(120px); opacity: 0.08; top: -100px; left: 50%; transform: translateX(-50%); }
+    #cta-section h2 {
+      font-size: clamp(28px, 4vw, 44px); font-weight: 900; color: var(--text);
+      margin-bottom: 16px; position: relative; z-index: 1;
+    }
+    #cta-section p { color: var(--text-sub); margin-bottom: 40px; position: relative; z-index: 1; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: #fafafa; padding: 32px 40px;
+      text-align: center;
+      border-top: 1px solid #eee;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 8px; justify-content: center; margin-bottom: 16px; }
+    .footer-logo img { width: 28px; height: 28px; border-radius: 6px; }
+    .footer-logo-text {
+      font-size: 16px; font-weight: 900;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .footer-links { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; }
+    .footer-links a { font-size: 13px; color: #aaa; text-decoration: none; }
+    .footer-links a:hover { color: var(--pink); }
+    .copyright { font-size: 12px; color: #ccc; }
+
+    /* ===== STICKY BAR ===== */
+    .sticky-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 500;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 24px;
+      box-shadow: 0 -4px 30px rgba(255,0,153,0.3);
+    }
+    .sticky-bar-left { display: flex; align-items: center; gap: 10px; }
+    .sticky-bar-left img { width: 36px; height: 36px; border-radius: 8px; }
+    .sticky-bar-text { color: white; font-size: 14px; font-weight: 700; }
+    .sticky-bar-sub { color: rgba(255,255,255,0.7); font-size: 11px; }
+    .sticky-bar-btn {
+      background: white; color: var(--pink);
+      font-weight: 700; font-size: 15px;
+      padding: 12px 36px; border-radius: 50px;
+      border: none; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .sticky-bar-btn:hover { transform: scale(1.03); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      #hero { padding: 100px 20px 60px; }
+      .hero-inner { flex-direction: column; gap: 48px; }
+      .hero-right { width: 100%; display: flex; justify-content: center; }
+      .mockup-phone { width: 160px; height: 300px; }
+      .fc-1, .fc-2, .fc-3 { display: none; }
+      .stats-inner { gap: 0; }
+      .stat-num { font-size: 26px; }
+      section { padding: 60px 20px; }
+      .check-grid { grid-template-columns: 1fr; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .feature-row, .feature-row.reverse { flex-direction: column; gap: 32px; }
+      .feature-visual { flex: none; width: 100%; height: 220px; }
+      .functions-grid { grid-template-columns: 1fr 1fr; }
+      .testi-grid { grid-template-columns: 1fr; }
+      .flow-steps { flex-wrap: wrap; gap: 32px; }
+      .flow-steps::before { display: none; }
+      .pricing-inner { flex-direction: column; }
+      .pricing-divider { padding: 8px; }
+      .sticky-bar-text { font-size: 12px; }
+    }
+    @media (max-width: 480px) {
+      .functions-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Scroll Progress -->
+<div id="scroll-progress"></div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <img src="logo.png" alt="iメイト">
+    <span class="nav-logo-text">iメイト</span>
+  </a>
+  <a href="https://dashboard.chat-setting.com/auth/signup?agt=agt-1nl8sg5&crd=46z2u9h3fo" class="nav-cta" target="_blank">無料で始める →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="hero-badge">
+        <div class="hero-badge-dot"></div>
+        Meta社公式API認定
+      </div>
+      <h1 class="hero-title">
+        Instagramの<br>
+        <span class="hero-title-highlight">自動運用ツール</span>
+      </h1>
+      <div class="hero-typewriter">
+        <span id="typewriter-text"></span><span class="typewriter-cursor"></span>
+      </div>
+      <p class="hero-desc">iメイトは、Meta社公式APIを活用したInstagram運用を効率化するツールです。コメント・DM・ライブ配信の自動返信で、売上と利益を最大化させます。</p>
+      <div class="hero-buttons">
+        <a href="https://dashboard.chat-setting.com/auth/signup?agt=agt-1nl8sg5&crd=46z2u9h3fo" class="btn-primary" target="_blank">すぐに利用する →</a>
+        <a href="#features" class="btn-outline">機能を見る</a>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <!-- Floating info cards -->
+      <div class="float-card fc-1">
+        <div class="float-card-icon">📬</div>
+        <div class="float-card-num">10万件+</div>
+        <div class="float-card-label">DM自動送信実績</div>
+      </div>
+      <div class="float-card fc-3">
+        <div class="float-card-icon">⭐</div>
+        <div class="float-card-num">4.9</div>
+        <div class="float-card-label">ユーザー満足度</div>
+      </div>
+
+      <div class="device-float">
+        <div class="mockup-phone">
+          <div class="mockup-phone-notch"></div>
+          <div class="mockup-phone-screen">
+            <img src="logo.png" alt="iメイト">
+          </div>
+        </div>
+      </div>
+
+      <div class="float-card fc-2">
+        <div class="float-card-icon">🚀</div>
+        <div class="float-card-num">即日</div>
+        <div class="float-card-label">導入可能</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div id="stats">
+  <div class="stats-inner">
+    <div class="stat-item reveal">
+      <div class="stat-num"><span class="counter" data-target="900">0</span>+</div>
+      <div class="stat-label">導入ユーザー数</div>
+    </div>
+    <div class="stat-item reveal delay-1">
+      <div class="stat-num"><span class="counter" data-target="100000">0</span>+</div>
+      <div class="stat-label">DM自動送信件数</div>
+    </div>
+    <div class="stat-item reveal delay-2">
+      <div class="stat-num">Meta社</div>
+      <div class="stat-label">公式API認定</div>
+    </div>
+    <div class="stat-item reveal delay-3">
+      <div class="stat-num">即日</div>
+      <div class="stat-label">導入可能</div>
+    </div>
+  </div>
+</div>
+
+<!-- RECOMMEND -->
+<section id="recommend">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">こんな方に</div>
+      <h2 class="section-title reveal delay-1"><span class="grad">このような方</span>におすすめします！</h2>
+      <p class="section-desc reveal delay-2">Instagramビジネスを本気で伸ばしたい方のための全自動ツールです。</p>
+    </div>
+    <div class="check-grid">
+      <div class="check-item reveal delay-1">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        DM一斉配信を行いたい
+      </div>
+      <div class="check-item reveal delay-2">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        売上や利益を最大化させたい
+      </div>
+      <div class="check-item reveal delay-3">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        コメントやDMの返信を自動化したい
+      </div>
+      <div class="check-item reveal delay-4">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        Instagram内でアンケートや抽選を行いたい
+      </div>
+      <div class="check-item reveal delay-5">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        エンゲージメントを最大化してフォロワーを増やしたい
+      </div>
+      <div class="check-item reveal delay-5">
+        <div class="check-icon"><svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
+        ライブ配信中のコメント対応を効率化したい
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OVERVIEW / BENTO -->
+<section id="overview">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">商品概要</div>
+      <h2 class="section-title reveal delay-1">Instagram運用を<br><span class="grad">完全自動化</span>する</h2>
+    </div>
+    <div class="bento-grid">
+      <div class="bento-card reveal-left">
+        <div class="bento-card-inner">
+          <div class="bento-label">Instagram自動化ツール「iメイト」</div>
+          <div class="bento-title">売上・利益を<br>最大化させる。</div>
+        </div>
+        <div class="bento-img"></div>
+      </div>
+      <div class="bento-card reveal-right delay-1">
+        <div class="bento-img bento-img2" style="height:160px;"></div>
+        <div class="bento-desc-card">
+          <p>iメイトは Instagram運用を効率化するDM自動返信ツールです</p>
+          <ul class="bento-list">
+            <li>Meta社公式APIを活用しているので安心</li>
+            <li>iメイトユーザー様限定コミュニティ有</li>
+            <li>2025年3月より提供開始</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">特長</div>
+      <h2 class="section-title reveal delay-1">選ばれる<span class="grad">3つの理由</span></h2>
+    </div>
+    <div class="feature-items">
+      <div class="feature-row">
+        <div class="feature-visual fv-1 reveal-left">
+          <div class="fv-overlay">
+            <div class="fv-phone"><div class="fv-screen"></div></div>
+          </div>
+        </div>
+        <div class="feature-content reveal-right delay-1">
+          <div class="feature-num">01</div>
+          <h3>コメントやDMを自動化して<br>エンゲージメントを最大化</h3>
+          <p>Instagramは、コメントやDMなどユーザーとのコミュニケーションを大事にしているSNSです。それらを自動化することにより、Instagram運用を効率化し、売上や利益を最大化させることができます。</p>
+        </div>
+      </div>
+      <div class="feature-row reverse">
+        <div class="feature-visual fv-2 reveal-right">
+          <div class="fv-overlay">
+            <div style="font-size:60px;">🎉</div>
+          </div>
+        </div>
+        <div class="feature-content reveal-left delay-1">
+          <div class="feature-num">02</div>
+          <h3>抽選機能やDM配信機能で<br>キャンペーンを開催</h3>
+          <p>iメイトには抽選機能やDM一斉配信機能がございますので、キャンペーンを開催したり、イベントの告知をする際に便利です。</p>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-visual fv-3 reveal-left">
+          <div class="fv-overlay">
+            <div style="font-size:60px;">💬</div>
+          </div>
+        </div>
+        <div class="feature-content reveal-right delay-1">
+          <div class="feature-num">03</div>
+          <h3>iメイトユーザー様限定の<br>Discordコミュニティ</h3>
+          <p>iメイトユーザー様限定のDiscordコミュニティでは、iメイトの使い方がわからない時のサポートや、活用事例の資料を閲覧することができます。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUNCTIONS -->
+<section id="functions">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">機能一覧</div>
+      <h2 class="section-title reveal delay-1">すべてが<span class="grad">揃っている</span></h2>
+      <p class="section-desc reveal delay-2">「iメイト」には、Instagram運用に役立つ便利な機能がたくさん詰まっています。</p>
+    </div>
+    <div class="functions-grid">
+      <div class="func-card reveal delay-1">
+        <div class="func-icon-wrap">🌙</div>
+        <div class="func-card-name">ストーリーズ自動返信</div>
+        <div class="func-card-desc">ストーリーズにコメントした方に、自動でDMを送る</div>
+      </div>
+      <div class="func-card reveal delay-2">
+        <div class="func-icon-wrap">🔴</div>
+        <div class="func-card-name">インスタライブ自動返信</div>
+        <div class="func-card-desc">インスタライブ中にコメントした方に、自動でDMを送る</div>
+      </div>
+      <div class="func-card reveal delay-3">
+        <div class="func-icon-wrap">📹</div>
+        <div class="func-card-name">フィードコメント自動返信</div>
+        <div class="func-card-desc">フィード投稿にコメントした方に、自動でDMを送る</div>
+      </div>
+      <div class="func-card reveal delay-1">
+        <div class="func-icon-wrap">💬</div>
+        <div class="func-card-name">DM自動返信</div>
+        <div class="func-card-desc">DMで指定のキーワードを送った方に、自動でメッセージを返信する</div>
+      </div>
+      <div class="func-card reveal delay-2">
+        <div class="func-icon-wrap">🎬</div>
+        <div class="func-card-name">リールコメント自動返信</div>
+        <div class="func-card-desc">リール動画にコメントした方に、自動でDMを送る</div>
+      </div>
+      <div class="func-card reveal delay-3">
+        <div class="func-icon-wrap">📣</div>
+        <div class="func-card-name">DM一斉配信</div>
+        <div class="func-card-desc">一斉配信でDMを送る（一部制限あり）</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">料金プラン</div>
+      <h2 class="section-title reveal delay-1">シンプルな<span class="grad">料金体系</span></h2>
+    </div>
+    <div class="pricing-wrapper reveal">
+      <div class="pricing-inner">
+        <div class="pricing-col">
+          <div class="pricing-header">初期費用</div>
+          <div class="pricing-body">
+            <div class="pricing-price">¥0</div>
+            <div class="pricing-desc">期間限定で初期費用無料キャンペーン中です</div>
+          </div>
+        </div>
+        <div class="pricing-divider">
+          <div class="pricing-plus-icon">＋</div>
+        </div>
+        <div class="pricing-col">
+          <div class="pricing-header">3ヶ月プラン</div>
+          <div class="pricing-body">
+            <div class="pricing-price">¥49,800</div>
+            <div class="pricing-desc">自動更新となります</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="pricing-campaign reveal delay-1"><span>🎉 現在、初期費用無料キャンペーン実施中です！</span></p>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">お客さまの声</div>
+      <h2 class="section-title reveal delay-1">導入した方々の<span class="grad">リアルな声</span></h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card reveal delay-1">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">iメイトを導入してから売上の桁が変わりました。リール自動返信機能が本当に便利で、毎日のように使わせていただいてます！</p>
+        <div class="testi-author">
+          <div class="testi-avatar">M</div>
+          <div><div class="testi-name">M.T さん</div><div class="testi-meta">30代・男性</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal delay-2">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">私はよくライブ配信を行なっているのですが、コメント返信に追われて大変でした。でもツールを導入してからはコメント返信を自動化できて、今は配信に集中できてます！</p>
+        <div class="testi-author">
+          <div class="testi-avatar">A</div>
+          <div><div class="testi-name">A.K さん</div><div class="testi-meta">30代・女性</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal delay-3">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">初めはツールの使い方に戸惑いましたが、コミュニティでのサポートが手厚く、理解できるまで丁寧に教えてくださいました。</p>
+        <div class="testi-author">
+          <div class="testi-avatar">Y</div>
+          <div><div class="testi-name">Y.N さん</div><div class="testi-meta">40代・女性</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal delay-4">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">コミュニティの資料が有益で、インスタ初心者の私でも2ヶ月目からしっかり売上を作ることができました！本当に感謝しかありません。</p>
+        <div class="testi-author">
+          <div class="testi-avatar">S</div>
+          <div><div class="testi-name">S.H さん</div><div class="testi-meta">30代・女性</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section id="flow">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">ご利用の流れ</div>
+      <h2 class="section-title reveal delay-1">お申し込みから<span style="color:var(--pink);">即日</span>利用開始</h2>
+      <p class="section-desc reveal delay-2">お申し込みから最短即日でInstagramアカウントに連携できます。</p>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step-wrap reveal delay-1">
+        <div class="flow-step-num">01</div>
+        <div class="flow-step-label">アカウント登録</div>
+        <div class="flow-step-sub">無料で作成</div>
+      </div>
+      <div class="flow-step-wrap reveal delay-2">
+        <div class="flow-step-num">02</div>
+        <div class="flow-step-label">お支払い登録</div>
+        <div class="flow-step-sub">クレジット対応</div>
+      </div>
+      <div class="flow-step-wrap reveal delay-3">
+        <div class="flow-step-num">03</div>
+        <div class="flow-step-label">アカウント連携</div>
+        <div class="flow-step-sub">Instagram連携</div>
+      </div>
+      <div class="flow-step-wrap reveal delay-4">
+        <div class="flow-step-num">04</div>
+        <div class="flow-step-label">利用開始</div>
+        <div class="flow-step-sub">即日スタート</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-inner">
+    <div class="section-header center">
+      <div class="section-tag reveal">FAQ</div>
+      <h2 class="section-title reveal delay-1">よくある<span class="grad">ご質問</span></h2>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item reveal delay-1">
+        <div class="faq-q">
+          <div class="faq-q-left"><div class="faq-q-mark">Q</div>アカウントBANのリスクはありますか？</div>
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">iメイトはMeta社公式APIを活用しているサービスになりますので、ツール利用によるアカウントBANはございません。</div>
+      </div>
+      <div class="faq-item reveal delay-2">
+        <div class="faq-q">
+          <div class="faq-q-left"><div class="faq-q-mark">Q</div>DM送信数に上限はありますか？</div>
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">DMの送信数に上限はございません。</div>
+      </div>
+      <div class="faq-item reveal delay-3">
+        <div class="faq-q">
+          <div class="faq-q-left"><div class="faq-q-mark">Q</div>導入までどれくらいかかりますか？</div>
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">即日導入可能です。お申し込み後、最短でその日のうちにInstagramアカウントとの連携が完了します。</div>
+      </div>
+      <div class="faq-item reveal delay-4">
+        <div class="faq-q">
+          <div class="faq-q-left"><div class="faq-q-mark">Q</div>どのようなサポートがありますか？</div>
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">iメイトユーザー様限定のDiscordコミュニティにてサポートや活用事例の資料閲覧が可能です。初心者の方でも安心してご利用いただけます。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA SECTION -->
+<section id="cta-section">
+  <div class="cta-blob-1"></div>
+  <div class="reveal">
+    <h2>まずは今すぐ<br>始めてみませんか？</h2>
+    <p>初期費用¥0・即日導入可能。リスクなしでお試しください。</p>
+    <a href="https://dashboard.chat-setting.com/auth/signup?agt=agt-1nl8sg5&crd=46z2u9h3fo" class="btn-primary" style="font-size:18px;padding:18px 56px;" target="_blank">今すぐ無料で始める →</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">
+    <img src="logo.png" alt="iメイト">
+    <span class="footer-logo-text">iメイト</span>
+  </div>
+  <div class="footer-links">
+    <a href="tokusho.html">特定商取引法に基づく表記</a>
+    <a href="privacy.html">プライバシーポリシー</a>
+    <a href="#">利用規約</a>
+  </div>
+  <p class="copyright">© 2025 Mate All rights reserved.</p>
+</footer>
+
+<!-- STICKY BAR -->
+<div class="sticky-bar">
+  <div class="sticky-bar-left">
+    <img src="logo.png" alt="iメイト">
+    <div>
+      <div class="sticky-bar-text">iメイト</div>
+      <div class="sticky-bar-sub">初期費用¥0・即日導入可能</div>
+    </div>
+  </div>
+  <button class="sticky-bar-btn" onclick="window.open('https://dashboard.chat-setting.com/auth/signup?agt=agt-1nl8sg5&crd=46z2u9h3fo','_blank')">今すぐ利用する</button>
+</div>
+
+<div style="height:68px;"></div>
+
+<script>
+  // ===== SCROLL PROGRESS =====
+  const progressBar = document.getElementById('scroll-progress');
+  window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+    progressBar.style.width = pct + '%';
+  });
+
+  // ===== NAV: shadow on scroll =====
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // ===== REVEAL ON SCROLL =====
+  const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => observer.observe(el));
+
+  // ===== COUNTER ANIMATION =====
+  const counters = document.querySelectorAll('.counter');
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        const target = parseInt(el.dataset.target);
+        const duration = 1800;
+        const step = target / (duration / 16);
+        let current = 0;
+        const timer = setInterval(() => {
+          current += step;
+          if (current >= target) { current = target; clearInterval(timer); }
+          el.textContent = Math.floor(current).toLocaleString();
+        }, 16);
+        counterObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(el => counterObserver.observe(el));
+
+  // ===== TYPEWRITER =====
+  const phrases = [
+    'DM自動返信で売上UP',
+    'コメント返信を全自動化',
+    'ライブ中も手放しで運用',
+    'フォロワーとの絆を深める',
+  ];
+  let phraseIdx = 0, charIdx = 0, deleting = false;
+  const tw = document.getElementById('typewriter-text');
+  function type() {
+    const phrase = phrases[phraseIdx];
+    if (!deleting) {
+      tw.textContent = phrase.substring(0, ++charIdx);
+      if (charIdx === phrase.length) { deleting = true; setTimeout(type, 1800); return; }
+    } else {
+      tw.textContent = phrase.substring(0, --charIdx);
+      if (charIdx === 0) { deleting = false; phraseIdx = (phraseIdx + 1) % phrases.length; }
+    }
+    setTimeout(type, deleting ? 50 : 90);
+  }
+  type();
+
+  // ===== FAQ ACCORDION =====
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.querySelector('.faq-q').addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+</script>
+</body>
+</html>
